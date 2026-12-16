@@ -1,0 +1,29 @@
+# Falco chart 9.2.2 (Falco 0.45.2) - base install (part 1)
+# Same settings as the subject's --set flags, plus resource limits and 1 replica.
+driver:
+  kind: modern_ebpf
+tty: true
+falco:
+  # Evaluate every rule for each event: without it the default rule
+  # 'Read sensitive file untrusted' hides the custom shadow rule (first match wins).
+  rule_matching: all
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 1Gi}
+falcosidekick:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  webui:
+    enabled: true
+    replicaCount: 1
+    resources:
+      requests: {cpu: 20m, memory: 32Mi}
+      limits: {memory: 128Mi}
+    redis:
+      storageEnabled: false
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 512Mi}

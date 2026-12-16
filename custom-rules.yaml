@@ -1,0 +1,70 @@
+- list: lab_namespaces
+  items: [detection-lab, hardened-lab]
+
+- list: shadow_allowed_readers
+  items: [login, passwd, su, sshd, chpasswd, unix_chkpwd, useradd, usermod]
+
+# Rule 1 - unexpected shell in the lab namespace (ATT&CK T1059.004)
+- rule: Unexpected Shell in detection-lab
+  desc: >
+    A shell binary was started inside a container of a lab namespace.
+    Exceptions are pairs (pod name, command line), never the shell name alone.
+  condition: >
+    spawned_process and container
+    and k8s.ns.name in (lab_namespaces)
+    and proc.name in (shell_binaries)
+  exceptions:
+    - name: probe_demo_liveness
+      fields: [k8s.pod.name, proc.cmdline]
+      comps: [=, =]
+      values:
+        - [probe-demo, "sh -c test -f /tmp/healthy"]
+    - name: probe_demo_entrypoint
+      fields: [k8s.pod.name, proc.cmdline]
+      comps: [=, =]
+      values:
+        - [probe-demo, "sh -c touch /tmp/healthy; sleep 3600"]
+  output: >
+    Unexpected shell in lab namespace
+    (ns=%k8s.ns.name pod=%k8s.pod.name image=%container.image.repository:%container.image.tag
+    user=%user.name proc=%proc.name parent=%proc.pname cmdline=%proc.cmdline
+    pcmdline=%proc.pcmdline container_id=%container.id)
+  priority: WARNING
+  tags: [container, shell, mitre_execution, T1059.004]
+
+# Rule 2 - read of /etc/shadow (ATT&CK T1003.008)
+- rule: Shadow File Read in detection-lab
+  desc: >
+    /etc/shadow was opened for reading in a lab container by a process
+    that is not a legitimate account-management tool.
+  condition: >
+    open_read and container
+    and k8s.ns.name in (lab_namespaces)
+    and fd.name = /etc/shadow
+    and not proc.name in (shadow_allowed_readers)
+  output: >
+    Shadow file read in lab namespace
+    (ns=%k8s.ns.name pod=%k8s.pod.name image=%container.image.repository:%container.image.tag
+    user=%user.name file=%fd.name proc=%proc.name parent=%proc.pname cmdline=%proc.cmdline
+    container_id=%container.id)
+  priority: CRITICAL
+  tags: [container, filesystem, mitre_credential_access, T1003.008]
+
+# Rule 3 (support rule for the part 5 chain) - outbound TCP connection (ATT&CK T1071)
+# The default 'outbound' macro ignores RFC1918 destinations, so it cannot see in-cluster targets.
+- rule: Outbound TCP Connection from detection-lab
+  desc: A container of a lab namespace opened an outbound TCP connection.
+  condition: >
+    evt.type = connect and (fd.typechar = 4 or fd.typechar = 6)
+    and container
+    and k8s.ns.name in (lab_namespaces)
+    and fd.l4proto = tcp
+    and fd.ip != "0.0.0.0" and fd.net != "127.0.0.0/8"
+    and (evt.rawres >= 0 or evt.res = EINPROGRESS)
+  output: >
+    Outbound TCP connection from lab namespace
+    (ns=%k8s.ns.name pod=%k8s.pod.name image=%container.image.repository:%container.image.tag
+    proc=%proc.name parent=%proc.pname cmdline=%proc.cmdline
+    connection=%fd.name container_id=%container.id)
+  priority: NOTICE
+  tags: [container, network, mitre_command_and_control, T1071]

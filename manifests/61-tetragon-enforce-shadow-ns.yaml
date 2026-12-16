@@ -1,0 +1,25 @@
+# Enforcement limited to the enforcement-lab namespace (TracingPolicyNamespaced).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: enforce-shadow-read
+  namespace: enforcement-lab
+spec:
+  kprobes:
+  - call: "security_file_permission"
+    syscall: false
+    args:
+    - index: 0
+      type: "file"
+    - index: 1
+      type: "int"
+    selectors:
+    - matchArgs:
+      - index: 0
+        operator: "Equal"
+        values: ["/etc/shadow"]
+      - index: 1
+        operator: "Equal"
+        values: ["4"]
+      matchActions:
+      - action: Sigkill

@@ -1,0 +1,8 @@
+# Tracee chart 0.24.1 - restricted install: no default (global) policy, capped resources.
+# Only the lab policy (manifests/80-tracee-policy.yaml, scope container, detection-lab) is loaded.
+defaultPolicy: false
+config:
+  perfBufferSize: 64
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: 500m, memory: 768Mi}

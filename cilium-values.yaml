@@ -1,0 +1,20 @@
+# Cilium 1.20.5 - light install for a single-node kind cluster (CNI + NetworkPolicy)
+image:
+  pullPolicy: IfNotPresent
+ipam:
+  mode: kubernetes
+kubeProxyReplacement: false
+operator:
+  replicas: 1
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 256Mi}
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 768Mi}
+hubble:
+  enabled: false
+  relay:
+    enabled: false
+  ui:
+    enabled: false

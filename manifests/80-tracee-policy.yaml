@@ -1,0 +1,21 @@
+# Tracee policy for part 4: the three actions replayed in detection-lab.
+apiVersion: tracee.aquasec.com/v1beta1
+kind: Policy
+metadata:
+  name: lab-actions
+  annotations:
+    description: shell exec, /etc/shadow open and outbound connect in detection-lab
+spec:
+  scope:
+    - container
+  rules:
+    - event: sched_process_exec
+      filters:
+        - podNamespace=detection-lab
+    - event: security_file_open
+      filters:
+        - podNamespace=detection-lab
+        - data.pathname=/etc/shadow
+    - event: security_socket_connect
+      filters:
+        - podNamespace=detection-lab
